@@ -807,6 +807,20 @@ data class MergedUserEventsModel(
   @Serializable(with = LocalDateSerializer::class)
   val viewDay : LocalDate,
   val future : Future? = null,
+  /**
+   * 日夜盤。法達的排序、本質尊貴的三分性都取決於它；`null` ＝ 這個精度判不出來。
+   *
+   * 由產生端填入而不讓讀取端從 [natal] 的太陽宮位反推：只知晝夜、不知時刻的盤沒有宮位，
+   * 但晝夜是已知的。
+   */
+  val sect: DayNight? = null,
+  /**
+   * [natal] 的宮位用哪一種宮制算。
+   *
+   * 小限、黃道釋放以「從某個星座起算第幾個星座」計，與這個宮制無關；
+   * 兩套數字會同時出現在同一份素材裡，讀取端要能說出本命那一套是哪一種。
+   */
+  val natalHouseSystem: HouseSystem? = null,
 )
 
 @Serializable
