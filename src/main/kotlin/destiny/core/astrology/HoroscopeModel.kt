@@ -13,12 +13,15 @@ import destiny.core.calendar.TimeTools
 import destiny.tools.JSerializable
 import java.time.chrono.ChronoLocalDateTime
 
+/**
+ * 第 [cusp] 宮的宮頭（宮號 1..12）。大於 12 繞回（`house + 1` 取下一宮：第 12 宮的下一宮是第 1 宮）。
+ *
+ * 小於 1 **不繞回、直接失敗**：宮號一律從 1 起算，傳 0 幾乎一定是把 0-based 的位置當成宮號（例：`list` 的索引），
+ * 繞回第 12 宮只會把這種錯誤藏起來。
+ */
 fun Map<Int, ZodiacDegree>.getCuspDegree(cusp: Int): ZodiacDegree {
-  if (cusp > 12)
-    return this.getCuspDegree(cusp - 12)
-  else if (cusp < 1)
-    return this.getCuspDegree(cusp + 12)
-  return this.getValue(cusp)
+  require(cusp >= 1) { "宮號從 1 起算（1..12），收到 $cusp" }
+  return if (cusp > 12) this.getCuspDegree(cusp - 12) else this.getValue(cusp)
 }
 
 

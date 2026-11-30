@@ -162,7 +162,7 @@ interface IHoroscopeModel : ITimeLoc {
   /**
    * 取得第幾宮的宮首落於黃道幾度。
    *
-   * @param cusp 1 <= cusp <= 12
+   * @param cusp 宮號 1..12；大於 12 繞回（`house + 1` 取下一宮），小於 1 失敗
    */
   fun getCuspDegree(cusp: Int): ZodiacDegree {
     return cuspDegreeMap.getCuspDegree(cusp)
@@ -250,8 +250,8 @@ interface IHoroscopeModel : ITimeLoc {
    * 取得第幾宮內的星星列表 , 1 <= index <=12 , 並且按照黃道度數「由小到大」排序
    */
   fun getHousePoints(index: Int): List<AstroPoint> {
-    if (index < 1)
-      return getHousePoints(index + 12)
+    // 宮號從 1 起算；小於 1 不繞回（同 getCuspDegree）
+    require(index >= 1) { "宮號從 1 起算（1..12），收到 $index" }
     return if (index > 12) getHousePoints(index - 12)
     else positionMap.filter { (_, posWithAzimuth) -> getHouse(posWithAzimuth.lngDeg) == index }
       .map { it.key to it.value}

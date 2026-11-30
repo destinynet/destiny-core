@@ -113,6 +113,7 @@ data class Natal(
     val signDegree: IZodiacDegree,
     val element: Element,
     val quality: Quality,
+    /** 宮號 1..12；沒有宮位（不知時刻）為 null */
     override val house: Int?,
     val motion: Motion? = null,
     @Serializable(with = RetrogradePhaseWithDescriptionSerializer::class)

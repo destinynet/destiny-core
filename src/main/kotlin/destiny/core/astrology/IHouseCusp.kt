@@ -15,21 +15,12 @@ import destiny.core.calendar.eightwords.IRisingSign
 interface IHouseCusp : IRisingSign {
 
   /**
-   * 取得所有宮 (1~12) 的宮首在黃道幾度 , 傳回一個 length=13 的 list , list[0] 不使用, list[1] 為第 1 宮 , ... , list[12] 為第 12 宮
+   * 取得所有宮的宮首在黃道幾度：key 是**宮號 1..12**，value 為 [Coordinate] 度數（預設黃道）。
+   *
+   * 宮首只以這種「宮號 → 度數」的形狀對外。以前另有一支回傳長度 13、第 0 格不用的 list —— 同一個概念與
+   * 「第 0 格就是第 1 宮」的 list 並存，換手時很容易差一宮，已移除。
    */
-  fun getHouseCusps(gmtJulDay: GmtJulDay, loc: ILocation, houseSystem: HouseSystem, coordinate: Coordinate = Coordinate.ECLIPTIC): List<ZodiacDegree>
-
-  /**
-   * 承上， 取得所有宮 (1~12) 的宮首在黃道幾度 , 傳回一個 Map , key 為 1~12 , value 為 [Coordinate] 度數 (default 黃道)
-   */
-  fun getHouseCuspMap(gmtJulDay: GmtJulDay, loc: ILocation, houseSystem: HouseSystem, coordinate: Coordinate = Coordinate.ECLIPTIC): Map<Int , ZodiacDegree> {
-    return getHouseCusps(gmtJulDay, loc, houseSystem, coordinate)
-      .drop(1)
-      .mapIndexed { index, zodiacDegree ->
-        val houseIndex = index+1
-        houseIndex to zodiacDegree
-      }.toMap()
-  }
+  fun getHouseCuspMap(gmtJulDay: GmtJulDay, loc: ILocation, houseSystem: HouseSystem, coordinate: Coordinate = Coordinate.ECLIPTIC): Map<Int , ZodiacDegree>
 
   /**
    * 取得所有宮（1~12）的宮首，是什麼星座 , 以及宮首在該星座的度數
