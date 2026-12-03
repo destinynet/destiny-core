@@ -204,22 +204,29 @@ class EightWordsReverseService(
         .toList()
     } ?: listOf((a to b) to emptyList())
 
+    val hourUnknown = target.hour.stem == null && target.hour.branch == null
+
     return windows.flatMap { (w, known) ->
       val (c, d) = w
-      // 時柱不詳：年月日三柱只在換日（子初或子正）與交節時變，不必逐個時辰切；子初當斷點，子正由下面的 midnightBreaks 給，交節由 partition 二分找
-      val hourBreaks = if (target.hour.branch == null)
-        generateSequence(hourBranchFeature.getGmtNextStartOf(c, loc, Branch.子, julDayResolver, config.hourBranchConfig)) { t ->
+      // 時柱完全不詳：年月日三柱只在換日（子初或子正）與交節時變，不必逐個時辰切；子初當斷點，子正由下面的 midnightBreaks 給，交節由 partition 二分找。
+      // 只知時干、不知時支：仍要逐個時辰切
+      val hourBreaks = when {
+        target.hour.branch != null -> known.asSequence()
+        hourUnknown                -> generateSequence(hourBranchFeature.getGmtNextStartOf(c, loc, Branch.子, julDayResolver, config.hourBranchConfig)) { t ->
           hourBranchFeature.getGmtNextStartOf(t + 0.1, loc, Branch.子, julDayResolver, config.hourBranchConfig)
         }.takeWhile { it < d }
-      else
-        known.asSequence()
+        else                       -> generateSequence(ewFeature.next(c, loc, config).second) { t -> ewFeature.next(t + EPSILON * 10, loc, config).second }.takeWhile { it < d }
+      }
 
       val midnightBreaks = generateSequence(midnightFeature.getModel(c, loc, config.dayConfig)) { t ->
         midnightFeature.getModel(t + EPSILON * 10, loc, config.dayConfig)
       }.takeWhile { it < d }
 
-      partition(c, d, (hourBreaks + midnightBreaks).toList()) { t -> ewFeature.getModel(t, loc, config) }
-        .filter { (_, _, ew) -> target.accepts(ew) }
+      // 時柱完全不詳時只比三柱：否則段內每一次換時辰都會被二分到底
+      partition(c, d, (hourBreaks + midnightBreaks).toList()) { t ->
+        ewFeature.getModel(t, loc, config).let { ew -> if (hourUnknown) listOf(ew.year, ew.month, ew.day) else listOf(ew.year, ew.month, ew.day, ew.hour) }
+      }
+        .filter { (_, _, v) -> target.year.accepts(v[0]) && target.month.accepts(v[1]) && target.day.accepts(v[2]) && (hourUnknown || target.hour.accepts(v[3])) }
         .map { (s, e, _) -> EightWordsSpan(s, e) }
     }
   }
@@ -286,8 +293,5 @@ class EightWordsReverseService(
 
     private fun IStemBranchOptional.accepts(sb: IStemBranch): Boolean =
       (stem == null || stem == sb.stem) && (branch == null || branch == sb.branch)
-
-    private fun IEightWordsNullable.accepts(ew: IEightWords): Boolean =
-      year.accepts(ew.year) && month.accepts(ew.month) && day.accepts(ew.day) && hour.accepts(ew.hour)
   }
 }
