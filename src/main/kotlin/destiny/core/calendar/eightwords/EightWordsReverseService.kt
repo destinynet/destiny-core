@@ -49,6 +49,7 @@ class EightWordsReverseService(
   private val ewFeature: EightWordsFeature,
   private val dayHourFeature: IDayHourFeature,
   private val midnightFeature: MidnightFeature,
+  private val hourBranchFeature: IHourBranchFeature,
   private val julDayResolver: JulDayResolver
 ) {
 
@@ -97,7 +98,7 @@ class EightWordsReverseService(
     loc: ILocation,
     config: IEightWordsConfig,
     forward: Boolean = true,
-    maxYears: Int = 360
+    maxYears: Int = 600
   ): Sequence<EightWordsSpan> {
     if (check(target, config).isNotEmpty())
       return emptySequence()
@@ -177,7 +178,11 @@ class EightWordsReverseService(
       .toList()
   }
 
-  /** 在 [a, b) 裡，以時辰起點與子正切段，判定整組八字 */
+  /**
+   * 在 [a, b) 裡判定整組八字。
+   * 指定了時支：只細查那個時辰（起點到下一個時辰的起點），其餘時辰不算 —— 真太陽時的時辰起點要算太陽過子午線，是最貴的一步；
+   * 沒指定：每個時辰都切。兩者都再加上子正（子正換日時，日柱與時干在子時中間變）。
+   */
   private fun hourSpans(
     target: IEightWordsNullable,
     a: GmtJulDay,
@@ -185,19 +190,35 @@ class EightWordsReverseService(
     loc: ILocation,
     config: IEightWordsConfig
   ): List<EightWordsSpan> {
-    val hourBreaks = generateSequence(ewFeature.next(a, loc, config).second) { t ->
-      ewFeature.next(t + EPSILON * 10, loc, config).second
-    }.takeWhile { it < b }
+    // (細查範圍, 範圍內已知的時辰交接點)
+    val windows: List<Pair<Pair<GmtJulDay, GmtJulDay>, List<GmtJulDay>>> = target.hour.branch?.let { branch ->
+      val hbConfig = config.hourBranchConfig
+      // 從 a 之前兩個多小時找起，才接得到 a 之前就開始、跨進 a 的那個時辰
+      generateSequence(hourBranchFeature.getGmtNextStartOf(a - 0.1, loc, branch, julDayResolver, hbConfig)) { s ->
+        hourBranchFeature.getGmtNextStartOf(s + 0.1, loc, branch, julDayResolver, hbConfig)
+      }.takeWhile { it < b }
+        .map { s -> s to hourBranchFeature.getGmtNextStartOf(s + EPSILON * 10, loc, branch.next, julDayResolver, hbConfig) }
+        // 時辰起點與正向計算的交接可能差零點幾秒：範圍兩頭各放寬 [HOUR_PAD]，起訖當斷點，真正的交接由二分找
+        .map { (s, e) -> (maxOf(s - HOUR_PAD, a) to minOf(e + HOUR_PAD, b)) to listOf(s, e) }
+        .filter { (w, _) -> w.first < w.second }
+        .toList()
+    } ?: listOf((a to b) to emptyList())
 
-    val midnightBreaks = generateSequence(midnightFeature.getModel(a, loc, config.dayConfig)) { t ->
-      midnightFeature.getModel(t + EPSILON * 10, loc, config.dayConfig)
-    }.takeWhile { it < b }
+    return windows.flatMap { (w, known) ->
+      val (c, d) = w
+      val hourBreaks = if (target.hour.branch == null)
+        generateSequence(ewFeature.next(c, loc, config).second) { t -> ewFeature.next(t + EPSILON * 10, loc, config).second }.takeWhile { it < d }
+      else
+        known.asSequence()
 
-    val breaks = (hourBreaks + midnightBreaks).toList()
+      val midnightBreaks = generateSequence(midnightFeature.getModel(c, loc, config.dayConfig)) { t ->
+        midnightFeature.getModel(t + EPSILON * 10, loc, config.dayConfig)
+      }.takeWhile { it < d }
 
-    return partition(a, b, breaks) { t -> ewFeature.getModel(t, loc, config) }
-      .filter { (_, _, ew) -> target.accepts(ew) }
-      .map { (c, d, _) -> EightWordsSpan(c, d) }
+      partition(c, d, (hourBreaks + midnightBreaks).toList()) { t -> ewFeature.getModel(t, loc, config) }
+        .filter { (_, _, ew) -> target.accepts(ew) }
+        .map { (s, e, _) -> EightWordsSpan(s, e) }
+    }
   }
 
   /**
@@ -256,6 +277,9 @@ class EightWordsReverseService(
 
     /** 二分找交接點的精度：約 0.09 秒 */
     private const val TOLERANCE = 1e-6
+
+    /** 只細查目標時辰時，範圍兩頭各放寬的量：約 1.4 分鐘 */
+    private const val HOUR_PAD = 0.001
 
     private fun IStemBranchOptional.accepts(sb: IStemBranch): Boolean =
       (stem == null || stem == sb.stem) && (branch == null || branch == sb.branch)
