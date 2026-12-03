@@ -206,8 +206,11 @@ class EightWordsReverseService(
 
     return windows.flatMap { (w, known) ->
       val (c, d) = w
+      // 時柱不詳：年月日三柱只在換日（子初或子正）與交節時變，不必逐個時辰切；子初當斷點，子正由下面的 midnightBreaks 給，交節由 partition 二分找
       val hourBreaks = if (target.hour.branch == null)
-        generateSequence(ewFeature.next(c, loc, config).second) { t -> ewFeature.next(t + EPSILON * 10, loc, config).second }.takeWhile { it < d }
+        generateSequence(hourBranchFeature.getGmtNextStartOf(c, loc, Branch.子, julDayResolver, config.hourBranchConfig)) { t ->
+          hourBranchFeature.getGmtNextStartOf(t + 0.1, loc, Branch.子, julDayResolver, config.hourBranchConfig)
+        }.takeWhile { it < d }
       else
         known.asSequence()
 
