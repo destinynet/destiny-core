@@ -115,26 +115,42 @@ class ZiweiReverseService(
     if (config.mainBodyHouse == MainBodyHouse.Astro) return ZiweiReverseOutcome.Unsupported
     require(years.first >= MIN_YEAR) { "年份需在 $MIN_YEAR 年之後" }
 
+    // 列舉在這幾種情況是「可能符合」的超集（放寬了節氣年、節氣月），要逐筆排整張盤才知道；其餘只核對農曆日期（閏月例外，見下）
+    val needsPlate = config.yearType != YearType.YEAR_LUNAR ||
+      config.mainStarsAlgo == MonthAlgo.MONTH_SOLAR_TERMS || config.monthStarsAlgo == MonthAlgo.MONTH_SOLAR_TERMS
+
     val tuples = enumerate(clues, gender, config)
     val perYear = years.groupingBy { cycleYearOf(it) }.eachCount()
     val candidates = tuples.sumOf { perYear[it.year] ?: 0 }
-    if (candidates > maxCandidates) {
+    // 排整張盤約是只核對日期的幾十倍：要排盤的派別，上限跟著縮
+    if (candidates > (if (needsPlate) maxCandidates / PLATE_COST else maxCandidates)) {
       return ZiweiReverseOutcome.TooMany(candidates, suggest(tuples, clues, gender, config))
     }
 
     val cdConfig = ChineseDateConfig(config.lunisolar, config.ewConfig.dayHourConfig)
-    val hits = tuples.flatMap { t ->
-      years.filter { cycleYearOf(it) == t.year }.flatMap { y -> spansOf(t, y, loc, cdConfig, config) }
-    }.mapNotNull { (t, from, to) ->
-      val mid = GmtJulDay((from.value + to.value) / 2)
-      val plate = ziweiFeature.getPersonModel(mid, loc, gender, null, null, config)
-      val cd = plate.chineseDate
-      if (cd.year == t.year && cd.month == t.month && cd.leapMonth == t.leap && cd.day == t.day && plate.hour == t.hour && clues.all { plate.satisfies(it) })
-        ZiweiReverseHit(from, to, cd, t.hour)
-      else null
-    }.distinctBy { it.fromTime }.sortedBy { it.fromTime }
+    val byYear = tuples.groupBy { it.year }
 
-    return ZiweiReverseOutcome.Found(hits.take(maxHits), hits.size > maxHits)
+    // 依年份由早到晚算，湊滿 maxHits＋1 筆（＋1 用來判斷有沒有截斷）就停：只列前 maxHits 筆，後面的不必算
+    val hits = mutableListOf<ZiweiReverseHit>()
+    for (y in years) {
+      val ts = byYear[cycleYearOf(y)] ?: continue
+      hits += ts.flatMap { t -> spansOf(t, y, loc, cdConfig, config) }.mapNotNull { (t, from, to) ->
+        val mid = GmtJulDay((from.value + to.value) / 2)
+        fun ChineseDate.isOf(t: Tuple) = year == t.year && month == t.month && leapMonth == t.leap && day == t.day
+        // 閏月：列舉同時放了「前月 29 天」與「30 天」兩種，也要排盤才知道是哪一種
+        val cd = if (needsPlate || t.leap) {
+          val plate = ziweiFeature.getPersonModel(mid, loc, gender, null, null, config)
+          plate.chineseDate.takeIf { it.isOf(t) && plate.hour == t.hour && clues.all { c -> plate.satisfies(c) } }
+        } else {
+          chineseDateFeature.getModel(mid, loc, cdConfig).takeIf { it.isOf(t) }
+        }
+        cd?.let { ZiweiReverseHit(from, to, it, t.hour) }
+      }
+      if (hits.size > maxHits) break
+    }
+    val sorted = hits.distinctBy { it.fromTime }.sortedBy { it.fromTime }
+
+    return ZiweiReverseOutcome.Found(sorted.take(maxHits), sorted.size > maxHits)
   }
 
   /** 列舉：滿足全部條件的農曆元組（尚未對到實際日期） */
@@ -213,11 +229,13 @@ class ZiweiReverseService(
     val dayTo = chineseDateFeature.dayStart(date.plusDays(1), loc, cdConfig)
     val hourConfig = config.ewConfig.dayHourConfig.hourBranchConfig
 
-    return listOf(date.minusDays(1), date, date.plusDays(1)).flatMap { d ->
-      hourBranchFeature.getDailyBranchStartListWithNextDayZi(d, loc, hourConfig).zipWithNext()
-        .filter { (a, _) -> a.first == t.hour }
-        .map { (a, b) -> gmt(a.second, loc) to gmt(b.second, loc) }
-    }.mapNotNull { (from, to) ->
+    // 只找 [Tuple.hour] 這個時辰：涵蓋日界起點的那一次、日界之後的下一次（子正換日時，子時會被日界切成兩段）
+    val starts = listOf(
+      hourBranchFeature.getGmtPrevStartOf(dayFrom + EDGE, loc, t.hour, julDayResolver, hourConfig),
+      hourBranchFeature.getGmtNextStartOf(dayFrom, loc, t.hour, julDayResolver, hourConfig),
+    ).distinct()
+    return starts.mapNotNull { from ->
+      val to = hourBranchFeature.getGmtNextStartOf(from, loc, t.hour.next(1), julDayResolver, hourConfig)
       val f = maxOf(from, dayFrom)
       val e = minOf(to, dayTo)
       if (e > f) Triple(t, f, e) else null
@@ -248,8 +266,18 @@ class ZiweiReverseService(
 
   companion object {
     const val MIN_YEAR = 1600
+
+    /** 一分鐘（以日為單位）：找「涵蓋日界起點的那個時辰」時往後挪一點，日界剛好落在時辰起點也找得到 */
+    private const val EDGE = 1.0 / 1440
     /** 超過就不逐一排盤驗證 */
-    const val MAX_CANDIDATES = 600
+    /**
+     * 候選（農曆組合 × 年份）的上限，超過就回 [ZiweiReverseOutcome.TooMany]。
+     * 只核對日期時，冷快取（換了地點）一個候選約 3 毫秒、熱的約 1 毫秒；要排盤的派別再除以 [PLATE_COST]
+     */
+    const val MAX_CANDIDATES = 300
+
+    /** 要排盤的派別，上限縮成幾分之一 */
+    const val PLATE_COST = 3
     const val MAX_HITS = 200
     private const val SUGGEST_SAMPLE = 2_000
 
