@@ -24,6 +24,14 @@ enum class House(val value: String, val abbr: Char) {
   福德("福德", '福'),
   父母("父母", '父'); // 父母宮（又名相貌宮）
 
+  /**
+   * 帶「宮」字的全名：命宮、兄弟宮、夫妻宮…
+   *
+   * [value]／`toString()` 只有命宮自帶「宮」字，其餘沒有；直接在後面接「宮」會得到「命宮宮」。
+   */
+  val fullName: String
+    get() = if (value.endsWith("宮")) value else value + "宮"
+
   fun next(n: Int, seq: IHouseSeq): House {
     return seq.next(this, n)
   }

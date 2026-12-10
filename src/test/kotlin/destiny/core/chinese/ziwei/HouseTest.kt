@@ -21,6 +21,13 @@ class HouseTest : EnumTest() {
   }
 
   @Test
+  fun fullName() {
+    assertEquals("命宮", House.命宮.fullName)
+    assertEquals("財帛宮", House.財帛.fullName)
+    House.entries.forEach { assertEquals(1, it.fullName.count { c -> c == '宮' }, it.fullName) }
+  }
+
+  @Test
   fun testGetTitle() {
 
     assertEquals("命宮", House.命宮.getTitle(Locale.TAIWAN))

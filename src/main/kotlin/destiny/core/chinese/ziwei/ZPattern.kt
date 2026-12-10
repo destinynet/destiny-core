@@ -98,12 +98,7 @@ interface IStarHousePattern : ZPattern {
   val house: House
 
   override fun getName(lang: Lang): String {
-    return (orStars.joinToString("或") { it.toString() } + "在" + house).let {
-      if (!it.endsWith("宮"))
-        it + "宮"
-      else
-        it
-    }
+    return orStars.joinToString("或") { it.toString() } + "在" + house.fullName
   }
 
 }
@@ -132,12 +127,7 @@ interface IStarsBranchesHousePattern : ZPattern {
         sb.append(" 坐 ")
       sb.append(branches.joinToString("或"))
       sb.append(" 於 ")
-      sb.append(house.toString().let {
-        if (!it.endsWith("宮"))
-          it + "宮"
-        else
-          it
-      })
+      sb.append(house.fullName)
       return sb.toString()
     }
 }
