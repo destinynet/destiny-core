@@ -29,7 +29,8 @@ internal class NineStarConfigTest : AbstractConfigTest<NineStarConfig>() {
         DayConfig(changeDay = ChangeDay.ZI_MIDDLE, midnight = MidnightImpl.CLOCK0),
         HourBranchConfig(hourImpl = HourImpl.LMT)
       )
-    )
+    ),
+    DayHourStarOptions.JAPANESE
   )
 
   override val assertion: (String) -> Unit = { raw: String ->
@@ -41,5 +42,8 @@ internal class NineStarConfigTest : AbstractConfigTest<NineStarConfig>() {
     assertEquals("ZI_MIDDLE", JsonPath.read<String>(raw, "$.ewConfig.dayHourConfig.dayConfig.changeDay"))
     assertEquals("CLOCK0", JsonPath.read<String>(raw, "$.ewConfig.dayHourConfig.dayConfig.midnight"))
     assertEquals("LMT", JsonPath.read<String>(raw, "$.ewConfig.dayHourConfig.hourBranchConfig.hourImpl"))
+    assertEquals("NEAREST_JIAZI", JsonPath.read<String>(raw, "$.dayHourStar.cycle"))
+    assertEquals("PREVIOUS_JIAZI", JsonPath.read<String>(raw, "$.dayHourStar.guisiSolstice"))
+    assertEquals("FORWARD", JsonPath.read<String>(raw, "$.dayHourStar.yinPlate"))
   }
 }

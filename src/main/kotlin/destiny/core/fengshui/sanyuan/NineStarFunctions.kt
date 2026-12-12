@@ -9,6 +9,7 @@ import destiny.core.calendar.chinese.Yuan
 import destiny.core.chinese.Branch
 import destiny.core.chinese.Branch.*
 import destiny.core.chinese.StemBranch
+import destiny.core.chinese.YinYang
 import destiny.core.fengshui.sanyuan.NineStar.*
 import destiny.core.fengshui.sanyuan.Period.Companion.toPeriod
 import destiny.core.iching.Symbol
@@ -131,63 +132,46 @@ object NineStarFunctions {
   fun getDayStar(solarTerms: SolarTerms, day: StemBranch, symbol: Symbol): NineStar {
     val center = getDayCenterStar(solarTerms, day)
     val steps: Int = FlyingStar.symbolPeriods.indexOf(symbol)
-    return if (solarTerms.zodiacDegree >= 270 || solarTerms.zodiacDegree < 90) {
-      // 冬至後 to 夏至前
+    return if (dunOf(solarTerms.zodiacDegree.toDouble()) == YinYang.陽) {
       NineStar.of(center.period + steps)
     } else {
-      // 夏至後 to 冬至前
       NineStar.of(center.period - steps)
     }
   }
 
-  /** 承上 , 傳回 map */
-  fun getDayStarMap(zodiacDegree: Double, day: StemBranch): Map<Symbol, NineStar> {
-    val solarTerms = SolarTerms.getFromDegree(zodiacDegree)
-    return Symbol.entries.associateWith { symbol -> getDayStar(solarTerms, day, symbol) }
+  /** 以節氣論陰陽遁：冬至後到夏至前為陽，夏至後到冬至前為陰 */
+  fun dunOf(zodiacDegree: Double): YinYang = if (zodiacDegree >= 270 || zodiacDegree < 90) YinYang.陽 else YinYang.陰
+
+  /** 日、時的盤面：由中宮星 [center] 飛佈到八方。陽遁順飛；陰遁依 [yinPlate] */
+  fun getPlateMap(center: NineStar, dun: YinYang, yinPlate: DayHourStarOptions.YinPlate): Map<Symbol, NineStar> {
+    val forward = dun == YinYang.陽 || yinPlate == DayHourStarOptions.YinPlate.FORWARD
+    return Symbol.entries.associateWith { symbol ->
+      val steps = FlyingStar.symbolPeriods.indexOf(symbol)
+      NineStar.of(if (forward) center.period + steps else center.period - steps)
+    }
   }
 
   // ================ 時 ================
   /**
    * 時紫白入中
    */
-  fun getHourCenterStar(zodiacDegree: Double, day: Branch, hour: Branch): NineStar {
+  fun getHourCenterStar(zodiacDegree: Double, day: Branch, hour: Branch): NineStar =
+    getHourCenterStar(dunOf(zodiacDegree), day, hour)
+
+  /** 承上 , 直接給陰陽遁 */
+  fun getHourCenterStar(dun: YinYang, day: Branch, hour: Branch): NineStar {
     val steps = hour.getAheadOf(子)
-    return if (zodiacDegree >= 270 || zodiacDegree < 90) {
-      // 冬至後 to 夏至前
-      when (day) {
+    return when (dun) {
+      YinYang.陽 -> when (day) {
         子, 午, 卯, 酉 -> 貪狼.next(steps)  // from 1
         辰, 戌, 丑, 未 -> 文曲.next(steps)  // from 4
         寅, 巳, 申, 亥 -> 破軍.next(steps)  // from 7
       }
-    } else {
-      // 夏至後 to 冬至前
-      when (day) {
+      YinYang.陰 -> when (day) {
         子, 午, 卯, 酉 -> 右弼.prev(steps)  // from 9
         辰, 戌, 丑, 未 -> 武曲.prev(steps)  // from 6
         寅, 巳, 申, 亥 -> 祿存.prev(steps)  // from 3
       }
     }
   }
-
-  /**
-   * 時紫白飛星到方
-   */
-  private fun getHourStar(zodiacDegree: Double, day: Branch, hour: Branch, symbol: Symbol): NineStar {
-    val center = getHourCenterStar(zodiacDegree, day, hour)
-    val steps: Int = FlyingStar.symbolPeriods.indexOf(symbol)
-    return if (zodiacDegree >= 270 || zodiacDegree < 90) {
-      // 冬至後 to 夏至前
-      NineStar.of(center.period + steps)
-    } else {
-      // 夏至後 to 冬至前
-      NineStar.of(center.period - steps)
-    }
-  }
-
-  /** 承上 , 傳回 map */
-  fun getHourStarMap(zodiacDegree: Double, day: Branch, hour: Branch): Map<Symbol, NineStar> {
-    return Symbol.entries.associateWith { symbol -> getHourStar(zodiacDegree, day, hour, symbol) }
-  }
-
 }
-
