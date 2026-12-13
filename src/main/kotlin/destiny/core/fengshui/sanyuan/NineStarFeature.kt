@@ -50,9 +50,10 @@ class NineStarFeature(private val sanYuanImpl: ISanYuan,
 
   override fun calculate(lmt: ChronoLocalDateTime<*>, loc: ILocation, config: NineStarConfig): List<NineStarModel> {
     val gmtJulDay = lmt.toGmtJulDay(loc)
-    val yuan = sanYuanImpl.getYuan(lmt, loc)
+    // 各盤只算自己用得到的：年盤才要三元，以節氣換局的日星才要太陽黃經
+    val yuan by lazy(LazyThreadSafetyMode.NONE) { sanYuanImpl.getYuan(lmt, loc) }
     val eightWords: IEightWords = ewFeature.getModel(lmt, loc, config.ewConfig)
-    val zodiacDegree = starPositionImpl.calculate(Planet.SUN, gmtJulDay, Centric.GEO, Coordinate.ECLIPTIC).lng
+    val zodiacDegree by lazy(LazyThreadSafetyMode.NONE) { starPositionImpl.calculate(Planet.SUN, gmtJulDay, Centric.GEO, Coordinate.ECLIPTIC).lng }
 
     val options = config.dayHourStar
     val dayStar: DayStar by lazy(LazyThreadSafetyMode.NONE) {

@@ -20,6 +20,9 @@ enum class Direction8(val degree: Double) {
   W(270.0),
   NW(315.0);
 
+  /** 四正（北、東、南、西）；false ＝ 四隅 */
+  val cardinal: Boolean get() = degree % 90.0 == 0.0
+
   /** 對面的方位 */
   val opposite: Direction8 get() = entries[(ordinal + 4) % 8]
 

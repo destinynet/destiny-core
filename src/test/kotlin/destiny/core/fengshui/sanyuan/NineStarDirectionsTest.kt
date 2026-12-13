@@ -81,6 +81,7 @@ class NineStarDirectionsTest {
     val expected = "N NE NE E SE SE S SW SW W NW NW".split(" ").map(Direction8::valueOf)
     assertEquals(expected, Branch.entries.map { it.direction8 })
     assertEquals(listOf(S, SW, W, NW, N, NE, E, SE), Direction8.entries.map { it.opposite })
+    assertEquals(listOf(N, E, S, W), Direction8.entries.filter { it.cardinal })
   }
 
   @Test
