@@ -31,6 +31,10 @@ internal class AnimalTest : EnumTest() {
     assertEquals("猫" , 貓.getTitle(Locale.SIMPLIFIED_CHINESE))
     assertEquals("Cat" , 貓.getTitle(Locale.ENGLISH))
 
+    assertEquals("猫" , 貓.getTitle(Locale.JAPAN))
+    assertEquals("猪" , 豬.getTitle(Locale.JAPAN))
+    assertEquals("馬" , 馬.getTitle(Locale.JAPAN))
+
     assertEquals("犺" , 犺.getTitle(Locale.TAIWAN))
     assertEquals("犺" , 犺.getTitle(Locale.SIMPLIFIED_CHINESE))
     assertEquals("Kang" , 犺.getTitle(Locale.ENGLISH))
