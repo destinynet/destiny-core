@@ -6,6 +6,7 @@ package destiny.core.fengshui.sanyuan
 import destiny.core.Scale
 import destiny.core.TriGrid
 import destiny.core.chinese.IStemBranch
+import destiny.core.chinese.YinYang
 import destiny.core.iching.Symbol
 import destiny.core.iching.SymbolAcquired
 import destiny.tools.JSerializable
@@ -14,7 +15,9 @@ data class NineStarModel(
   val stemBranch: IStemBranch,
   val scale: Scale,
   val center: NineStar,
-  val map: Map<Symbol, NineStar>) : JSerializable
+  val map: Map<Symbol, NineStar>,
+  /** 日盤、時盤所在的陰陽遁；年盤、月盤沒有遁 ⇒ null */
+  val dun: YinYang? = null) : JSerializable
 
 /**
  * 承上，只是以九宮格 表示，方便輸出

@@ -73,11 +73,11 @@ class NineStarFeature(private val sanYuanImpl: ISanYuan,
           NineStarModel(eightWords.month, scale, center, NineStarFunctions.getMonthStarMap(eightWords.year.branch, eightWords.month.branch))
         }
         Scale.DAY -> {
-          NineStarModel(eightWords.day, scale, dayStar.center, NineStarFunctions.getPlateMap(dayStar.center, dayStar.dun, options.yinPlate))
+          NineStarModel(eightWords.day, scale, dayStar.center, NineStarFunctions.getPlateMap(dayStar.center, dayStar.dun, options.yinPlate), dayStar.dun)
         }
         Scale.HOUR -> {
           val center = getHourCenterStar(dayStar.dun, eightWords.day.branch, eightWords.hour.branch)
-          NineStarModel(eightWords.hour, scale, center, NineStarFunctions.getPlateMap(center, dayStar.dun, options.yinPlate))
+          NineStarModel(eightWords.hour, scale, center, NineStarFunctions.getPlateMap(center, dayStar.dun, options.yinPlate), dayStar.dun)
         }
       }
     }.toList()

@@ -20,6 +20,9 @@ enum class Direction8(val degree: Double) {
   W(270.0),
   NW(315.0);
 
+  /** 對面的方位 */
+  val opposite: Direction8 get() = entries[(ordinal + 4) % 8]
+
   companion object {
     /** 某個方位角（度，自北起順時針；不限 0–360）落在哪個方位：以各方位的中心 ±22.5° 分界 */
     fun of(degree: Double): Direction8 {
