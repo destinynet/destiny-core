@@ -47,10 +47,10 @@ class GeoTopicTest {
   fun testFocusedOnBoostsOnlyTopic() {
     val base = RelocationScoreConfig()
     val focused = base.focusedOn(love, natal)
-    assertEquals(base.angleWeights[GeoAngle.DESC]!! * 1.5, focused.angleWeights[GeoAngle.DESC]!!, 1e-12)
+    assertEquals(base.angleWeights.getValue(GeoAngle.DESC) * 1.5, focused.angleWeights.getValue(GeoAngle.DESC), 1e-12)
     assertEquals(base.angleWeights[GeoAngle.MC], focused.angleWeights[GeoAngle.MC])
-    assertEquals(base.starWeights[VENUS]!! * 1.5, focused.starWeights[VENUS]!!, 1e-12)
-    assertEquals(base.starWeights[SUN]!! * 1.5, focused.starWeights[SUN]!!, 1e-12)
+    assertEquals(base.starWeights.getValue(VENUS) * 1.5, focused.starWeights.getValue(VENUS), 1e-12)
+    assertEquals(base.starWeights.getValue(SUN) * 1.5, focused.starWeights.getValue(SUN), 1e-12)
     assertEquals(base.starWeights[MARS], focused.starWeights[MARS])
     // 吉凶軸不動
     assertEquals(base.starValences, focused.starValences)
