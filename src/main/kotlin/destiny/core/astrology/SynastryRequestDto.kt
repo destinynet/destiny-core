@@ -31,9 +31,14 @@ class SynastryRequestDto(
   val relationship: SynastryRelationship?,
   val aspects: List<SynastryAspect>,
   val midpointTrees: List<SynastryMidpointTree>,
+  /** outer 的星落在 inner 的第幾宮；inner 沒有分鐘精度時為空 */
   val houseOverlayMap: Map<Int, List<HouseOverlay>>,
   /** 兩盤之間的居上關係 (僅古典七星) */
   val overcomings: List<SynastryOvercoming> = emptyList(),
+  /** 兩盤之間的接納 (僅古典七星) */
+  val receptions: List<SynastryReception> = emptyList(),
+  /** 反向：inner 的星落在 outer 的第幾宮；outer 沒有分鐘精度時為空 */
+  val reverseHouseOverlayMap: Map<Int, List<ReverseHouseOverlay>> = emptyMap(),
 )
 
 /**
@@ -63,6 +68,17 @@ data class HouseOverlayRow(val point: AstroPoint, val inner: Int, val innerToOut
 data class HouseOverlay(
   val outerPoint: AstroPoint,
   val innerHouse: Int,
+  @Serializable(with = DoubleTwoDecimalSerializer::class)
+  val degreeToCusp: Double,
+)
+
+/**
+ * [HouseOverlay] 的反向：inner 星體，映射到 outer natal 的第幾宮 , 以及距離宮首幾度
+ */
+@Serializable
+data class ReverseHouseOverlay(
+  val innerPoint: AstroPoint,
+  val outerHouse: Int,
   @Serializable(with = DoubleTwoDecimalSerializer::class)
   val degreeToCusp: Double,
 )

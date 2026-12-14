@@ -66,14 +66,9 @@ class PersonHoroscopeFeature(
     aspects: Set<Aspect>,
     overcomingImpl: IOvercoming
   ): SynastryRequestDto {
-    // 月亮日行 ~13°，正午 placeholder 誤差可達 ±6.6°，非 MINUTE 一律排除
-    val innerPoints = modelInner.points.let { points ->
-      if (grain.innerGrain == BirthDataGrain.MINUTE) points else points.filter { it != Planet.MOON }
-    }.toList()
-
-    val outerPoints: List<AstroPoint> = modelOuter.points.let { points ->
-      if (grain.outerGrain == BirthDataGrain.MINUTE) points else points.filter { it != Planet.MOON }
-    }.toList()
+    // 各盤依自己的精度，只留位置可信的點（月亮要到時辰，軸點要到分鐘）。以下每一段都從這兩份取點，不要直接用 model.points
+    val innerPoints: Set<AstroPoint> = modelInner.points.filter { grain.innerGrain.allowsNatalTarget(it) }.toSet()
+    val outerPoints: Set<AstroPoint> = modelOuter.points.filter { grain.outerGrain.allowsNatalTarget(it) }.toSet()
 
     val posMapOuter = modelOuter.positionMap
     val posMapInner = modelInner.positionMap
@@ -83,7 +78,6 @@ class PersonHoroscopeFeature(
 
     val synastryAspects: List<SynastryAspect> = synastry.aspects
       .filter { aspect ->
-        // 因為 outerPoint / innerPoint 可能因為 GRAIN 之故（只有日期沒有時間），不能考慮 MOON , 因此要確定，形成交角的星體，可能不能有 MOON
         outerPoints.contains(aspect.outerPoint) && innerPoints.contains(aspect.innerPoint)
       }
 
@@ -100,8 +94,9 @@ class PersonHoroscopeFeature(
     val midPointOrb = 2.0
 
     val synastryMidpointAspects = setOf(CONJUNCTION, SEMISQUARE, SQUARE, SESQUIQUADRATE, OPPOSITION)
-    val midpointTrees: List<SynastryMidpointTree> = modelOuter.getMidPointsWithFocal(midPointFocals, midPointOrb).flatMap { outerFocal: IMidPointWithFocal ->
-      modelInner.getMidPointsWithFocal(midPointFocals, midPointOrb).map { innerFocal: IMidPointWithFocal ->
+    val innerMidPoints = modelInner.getMidPointsWithFocal(midPointFocals.intersect(innerPoints), midPointOrb)
+    val midpointTrees: List<SynastryMidpointTree> = modelOuter.getMidPointsWithFocal(midPointFocals.intersect(outerPoints), midPointOrb).flatMap { outerFocal: IMidPointWithFocal ->
+      innerMidPoints.map { innerFocal: IMidPointWithFocal ->
         Triple(
           outerFocal,
           innerFocal,
@@ -132,7 +127,28 @@ class PersonHoroscopeFeature(
       }
     }
 
-    return SynastryRequestDto(modelInner, modelOuter, grain, relationship, synastryAspects, midpointTrees, synastry.houseOverlayMap, overcomings)
+    val receptions = synastryReceptions(
+      inner = Planet.classicalList.filter { it in innerPoints }.mapNotNull { p -> posMapInner[p]?.let { p to it.lngDeg } }.toMap(),
+      outer = Planet.classicalList.filter { it in outerPoints }.mapNotNull { p -> posMapOuter[p]?.let { p to it.lngDeg } }.toMap(),
+    )
+
+    val houseOverlayMap = synastry.houseOverlayMap
+      .mapValues { (_, overlays) -> overlays.filter { it.outerPoint in outerPoints } }
+      .filterValues { it.isNotEmpty() }
+
+    // 反向的宮位是 outer 的，要 outer 有分鐘精度
+    val reverseHouseOverlayMap: Map<Int, List<ReverseHouseOverlay>> = if (!grain.outerGrain.includeAxis) emptyMap() else {
+      innerPoints.filter { it is Planet || it is FixedStar || it is LunarPoint }.mapNotNull { p ->
+        posMapInner[p]?.lngDeg?.let { deg ->
+          val house = modelOuter.getHouse(deg)
+          ReverseHouseOverlay(p, house, modelOuter.getCuspDegree(house).getAngle(deg))
+        }
+      }.groupBy { it.outerHouse }.mapValues { (_, overlays) -> overlays.sortedBy { it.degreeToCusp } }
+    }
+
+    return SynastryRequestDto(
+      modelInner, modelOuter, grain, relationship, synastryAspects, midpointTrees, houseOverlayMap, overcomings, receptions, reverseHouseOverlayMap
+    )
   }
 
 
