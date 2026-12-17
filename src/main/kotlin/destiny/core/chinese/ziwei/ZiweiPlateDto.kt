@@ -64,6 +64,8 @@ data class ZiweiHouseDto(
   val stemBranch: String,
   /** 本命宮名（疊加流運時亦同，流運宮名見 [flowHouseLabels]） */
   val houseLabel: String,
+  /** 本命宮（[houseLabel] 的 enum）：網址、設定等要存「哪一宮」的地方用它，不用顯示字串 */
+  val house: House,
   val isMing: Boolean,
   /** 身宮 */
   val isBody: Boolean,
@@ -192,6 +194,7 @@ fun IPlate.toZiweiPlateDto(density: ChartDensity, yearsBy: AgeType? = null): Ziw
         branch = houseData.stemBranch.branch.name,
         stemBranch = houseData.stemBranch.toString(),
         houseLabel = natal.value,
+        house = natal,
         isMing = natal == House.命宮,
         isBody = houseData.stemBranch == bodyHouse,
         // 主星有無決定空宮，不受 density 過濾影響
