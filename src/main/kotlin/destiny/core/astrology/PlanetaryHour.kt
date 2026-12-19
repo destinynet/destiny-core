@@ -6,6 +6,7 @@ package destiny.core.astrology
 import destiny.core.DayNight
 import destiny.core.calendar.GmtJulDay
 import destiny.core.calendar.ILocation
+import destiny.core.calendar.ITimeSpan
 import destiny.tools.JSerializable
 
 /**
@@ -23,4 +24,8 @@ data class PlanetaryHour(
 
   val planet: Planet,
 
-  val location: ILocation) : JSerializable
+  val location: ILocation) : ITimeSpan, JSerializable {
+
+  override val fromTime: GmtJulDay get() = hourStart
+  override val toTime: GmtJulDay get() = hourEnd
+}
