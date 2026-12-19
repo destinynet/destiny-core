@@ -1,7 +1,6 @@
 package destiny.core.astrology.classical
 
 import destiny.core.astrology.Planet
-import destiny.core.astrology.Planet.*
 import destiny.core.astrology.ZodiacDegree
 
 /**
@@ -17,8 +16,7 @@ import destiny.core.astrology.ZodiacDegree
  */
 object FaceChaldeanImpl : IFace {
 
-  /** 迦勒底星序（由慢到快） */
-  private val chaldeanOrder = listOf(SATURN, JUPITER, MARS, SUN, VENUS, MERCURY, MOON)
+  private val chaldeanOrder = Planet.chaldeanList
 
   /** 36 個十度區的主星，自牡羊 0° 起；牡羊第一區為火星（星序索引 2） */
   private val faceStarList: List<Planet> = List(36) { i -> chaldeanOrder[(i + 2) % chaldeanOrder.size] }
