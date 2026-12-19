@@ -106,4 +106,11 @@ class PlanetTest : AbstractPointTest(Planet::class) {
 
   }
 
+  /** 日主星就是日出後第一段行星時的主星 */
+  @Test
+  fun dayRuler_isFirstPlanetaryHour() {
+    assertEquals(listOf(Planet.MOON, Planet.MARS, Planet.MERCURY, Planet.JUPITER, Planet.VENUS, Planet.SATURN, Planet.SUN), (1..7).map { Planet.dayRuler(it) })
+    val hours = PlanetaryHourClockImpl()
+    (1..7).forEach { assertEquals(hours.getPlanet(1, it), Planet.dayRuler(it)) }
+  }
 }

@@ -70,6 +70,12 @@ sealed class Planet(nameKey: String,
       arrayOf(SUN, MOON, MARS, MERCURY, JUPITER, VENUS, SATURN)
     }
 
+    /** 星期的主星（週日太陽、週一月亮…）。@param isoDayOfWeek 1＝週一 … 7＝週日 */
+    fun dayRuler(isoDayOfWeek: Int): Planet {
+      require(isoDayOfWeek in 1..7) { "isoDayOfWeek($isoDayOfWeek) should be between 1 (Monday) and 7 (Sunday)" }
+      return weekPlanets[isoDayOfWeek % 7]
+    }
+
     fun Planet.aheadOf(planet: Planet): Int {
       require(weekPlanets.contains(this))
       require(weekPlanets.contains(planet))
