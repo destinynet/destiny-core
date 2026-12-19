@@ -11,10 +11,8 @@ import destiny.core.calendar.GmtJulDay
 import destiny.core.calendar.ILocation
 import destiny.core.calendar.JulDayResolver
 import destiny.core.calendar.TimeTools
-import destiny.tools.KotlinLogging
 import destiny.tools.JSerializable
 import java.time.temporal.ChronoField
-import java.time.temporal.ChronoUnit
 
 /**
  * http://www.astrology.com.tr/planetary-hours.asp
@@ -28,44 +26,28 @@ class PlanetaryHourAstroImpl(private val riseTransImpl: IRiseTrans) : IPlanetary
 
   override fun getHourIndexOfDay(gmtJulDay: GmtJulDay, loc: ILocation, julDayResolver: JulDayResolver, transConfig: TransConfig): HourIndexOfDay? {
 
-    val lmt = TimeTools.getLmtFromGmt(gmtJulDay, loc, julDayResolver)
+    fun dayOfWeek(gmt: GmtJulDay): Int = TimeTools.getLmtFromGmt(gmt, loc, julDayResolver).get(ChronoField.DAY_OF_WEEK)
+    fun next(from: GmtJulDay, point: TransPoint): GmtJulDay? = riseTransImpl.getGmtTransJulDay(from, SUN, point, loc, transConfig)
 
-    val hour = lmt.get(ChronoField.HOUR_OF_DAY)
+    // 極區內可能不適用；永晝、永夜前後幾天，往前或往後也可能找不到
+    val nextRising = next(gmtJulDay, RISING) ?: return null
+    val nextSetting = next(gmtJulDay, SETTING) ?: return null
 
-    // 極區內可能不適用
-    return riseTransImpl.getGmtTransJulDay(gmtJulDay, SUN, RISING, loc, transConfig)?.let { nextRising ->
-      riseTransImpl.getGmtTransJulDay(gmtJulDay, SUN, SETTING, loc, transConfig)?.let { nextSetting ->
-
-        if (nextRising < nextSetting) {
-          // 目前是黑夜
-          // 先計算「接近上一個中午」的時刻，這裡不用算得很精準
-          val nearPrevMeridian = riseTransImpl.getGmtTransJulDay(gmtJulDay, SUN, MERIDIAN, loc, transConfig)!! - 1 // 記得減一
-          // 接著，計算「上一個」日落時刻
-          val prevSetting = riseTransImpl.getGmtTransJulDay(nearPrevMeridian, SUN, SETTING, loc, transConfig)!!
-
-          val dayOfWeek = if (hour < 12)
-            lmt.minus(12, ChronoUnit.HOURS).get(ChronoField.DAY_OF_WEEK)
-          else
-            lmt.get(ChronoField.DAY_OF_WEEK)
-
-          getHourIndexOfHalfDay(prevSetting, nextRising, gmtJulDay).let {
-            HourIndexOfDay(it.hourStart, it.hourEnd, it.halfIndex + 12, DayNight.NIGHT, dayOfWeek)
-          }
-
-        } // 黑夜
-        else {
-          // 目前是白天
-          val dayOfWeek: Int = lmt.get(ChronoField.DAY_OF_WEEK)
-          // 先計算「接近上一個子正的時刻」，這禮不用算得很經準
-          val nearPrevMidNight = riseTransImpl.getGmtTransJulDay(gmtJulDay, SUN, NADIR, loc, transConfig)!! - 1 // 記得減一
-          // 接著，計算「上一個」日出時刻
-          val prevRising = riseTransImpl.getGmtTransJulDay(nearPrevMidNight, SUN, RISING, loc, transConfig)!!
-
-          getHourIndexOfHalfDay(prevRising, nextSetting, gmtJulDay).let {
-            HourIndexOfDay(it.hourStart, it.hourEnd, it.halfIndex, DayNight.DAY, dayOfWeek)
-          }
-        } // 白天
-
+    return if (nextRising < nextSetting) {
+      // 目前是黑夜：先取「接近上一個中午」的時刻（不用很精準，記得減一），再找其後的日落
+      val prevSetting = next(gmtJulDay, MERIDIAN)?.let { next(it - 1, SETTING) } ?: return null
+      if (gmtJulDay !in prevSetting..nextRising) return null
+      getHourIndexOfHalfDay(prevSetting, nextRising, gmtJulDay).let {
+        // 主星看「日落前那個白天」是星期幾：高緯度的日落可能晚於午夜，往前退幾個小時才是那一天
+        HourIndexOfDay(it.hourStart, it.hourEnd, it.halfIndex + 12, DayNight.NIGHT, dayOfWeek(prevSetting - HOURS_BEFORE_SUNSET / 24.0))
+      }
+    } else {
+      // 目前是白天：先取「接近上一個子正」的時刻（不用很精準，記得減一），再找其後的日出
+      val prevRising = next(gmtJulDay, NADIR)?.let { next(it - 1, RISING) } ?: return null
+      if (gmtJulDay !in prevRising..nextSetting) return null
+      getHourIndexOfHalfDay(prevRising, nextSetting, gmtJulDay).let {
+        // 主星看日出是星期幾，不是此刻：日落晚於午夜時，此刻已經是隔天
+        HourIndexOfDay(it.hourStart, it.hourEnd, it.halfIndex, DayNight.DAY, dayOfWeek(prevRising))
       }
     }
   }
@@ -94,7 +76,8 @@ class PlanetaryHourAstroImpl(private val riseTransImpl: IRiseTrans) : IPlanetary
   }
 
 
-  companion object {
-    private val logger = KotlinLogging.logger { }
+  private companion object {
+    /** 日落往前退幾個小時，保證落在那個白天的日期上（最晚的日落略過午夜，最早的約中午） */
+    const val HOURS_BEFORE_SUNSET = 6
   }
 }
