@@ -43,7 +43,8 @@ class FortuneLargeSpanImpl(private val eightWordsFeature: EightWordsFeature,
   /** 順推大運 , 取得該命盤的幾條大運 */
   override fun getFortuneDataList(lmt: ChronoLocalDateTime<*>, loc: ILocation, gender: Gender, count: Int, config: FortuneLargeConfig): List<FortuneData> {
     val eightWords: IEightWords = eightWordsFeature.getModel(lmt, loc, config.eightWordsConfig)
-    val forward = fortuneDirectionFeature.getPersonModel(lmt, loc, gender, null, null)
+    // 順逆看年干陰陽，年柱要照同一份設定（換年點）排
+    val forward = fortuneDirectionFeature.getPersonModel(lmt, loc, gender, null, null, config.eightWordsConfig)
     val gmtJulDay = lmt.toGmtJulDay(loc)
 
     val ageMap: Map<Int, Pair<GmtJulDay, GmtJulDay>> = getAgeMap(120, gmtJulDay, gender, loc)
@@ -209,14 +210,15 @@ class FortuneLargeSpanImpl(private val eightWordsFeature: EightWordsFeature,
       null
     } else {
       val eightWords = eightWordsFeature.getModel(gmtJulDay, loc, config.eightWordsConfig)
-      getStemBranch(gmtJulDay, loc, eightWords, gender, targetGmtJulDay, config.span)
+      getStemBranch(gmtJulDay, loc, eightWords, gender, targetGmtJulDay, config)
     }
   }
 
-  private fun getStemBranch(gmtJulDay: GmtJulDay, loc: ILocation, eightWords: IEightWords, gender: Gender, targetGmtJulDay: GmtJulDay, fortuneMonthSpan: Double): IStemBranch {
+  private fun getStemBranch(gmtJulDay: GmtJulDay, loc: ILocation, eightWords: IEightWords, gender: Gender, targetGmtJulDay: GmtJulDay, config: FortuneLargeConfig): IStemBranch {
+    val fortuneMonthSpan = config.span
 
     // 大運是否順行
-    val fortuneForward = fortuneDirectionFeature.getPersonModel(gmtJulDay, loc, gender, null, null)
+    val fortuneForward = fortuneDirectionFeature.getPersonModel(gmtJulDay, loc, gender, null, null, config.eightWordsConfig)
 
     var resultStemBranch = eightWords.month
 
