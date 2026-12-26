@@ -75,7 +75,7 @@ interface IFortuneLargeFeature : PersonFeature<FortuneLargeConfig, List<FortuneD
       this.solarTermsTimePos.let { solarTermsPos.invoke(it) },
       fortuneLarges.invoke(this),
       this.score,
-      (if (this.score <= 2) "日主稍弱" else if (this.score >= 6) "日主強旺" else null),
+      DayMasterStrength.ofOrNull(this.score)?.title,
       recentYears
     )
   }
