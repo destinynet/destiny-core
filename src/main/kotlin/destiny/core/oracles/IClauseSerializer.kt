@@ -4,6 +4,7 @@
 package destiny.core.oracles
 
 import destiny.core.oracles.dizang.Dizang
+import destiny.core.oracles.ganzan.Ganzan
 import destiny.core.oracles.guanyin.Guanyin
 import destiny.core.oracles.sixty.Sixty
 import destiny.core.oracles.storm.Storm
@@ -64,7 +65,7 @@ class IClauseSerializer(val oracles: Set<IOracle<*>>) : KSerializer<IClause> {
 
 
   companion object {
-    val supportedClazz = setOf(Dizang::class, Guanyin::class, Sixty::class, Storm::class)
+    val supportedClazz = setOf(Dizang::class, Ganzan::class, Guanyin::class, Sixty::class, Storm::class)
   }
 
 }
