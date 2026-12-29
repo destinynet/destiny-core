@@ -119,20 +119,11 @@ val SynastryGrain.innerGrain: BirthDataGrain
 val SynastryGrain.outerGrain: BirthDataGrain
   get() = outer
 
-enum class SynastryRelationship {
-  LOVE,
-  FRIENDSHIP,
-  PARTNERSHIP,
-  RIVAL,
-  PARENT_CHILD,
-}
-
 interface ISynastryModel : JSerializable {
   val inner: IBirthDataNamePlace
   val outer: IBirthDataNamePlace
   val grain: SynastryGrain
   val domainBdnp: Domain.Bdnp
-  val relationship: SynastryRelationship
 }
 
 @KSerializable
@@ -144,24 +135,4 @@ data class SynastryModel(
   override val grain: SynastryGrain,
   @KSerializable(with = DomainSerializer::class)
   override val domainBdnp: Domain.Bdnp,
-  override val relationship: SynastryRelationship
 ) : ISynastryModel
-
-enum class SynastryDomain {
-  OVERVIEW,
-  EMOTIONAL,
-  COMMON,
-  FINANCIAL,
-  COMMUNICATION,
-  INTIMACY,
-  GROWTH,
-  SUPPORT,
-  STABILITY,
-  COLLABORATION,
-  INNOVATION,
-  RESPECT,
-  TENSIONS,
-  HIERARCHY,
-}
-
-

@@ -5,7 +5,6 @@ package destiny.core.astrology
 
 import destiny.core.Gender
 import destiny.core.SynastryGrain
-import destiny.core.SynastryRelationship
 import destiny.core.innerGrain
 import destiny.core.outerGrain
 import destiny.core.astrology.Aspect.*
@@ -30,7 +29,6 @@ interface IPersonHoroscopeFeature : PersonFeature<IPersonHoroscopeConfig, IPerso
   fun synastry(
     modelInner: IPersonHoroscopeModel,
     modelOuter: IPersonHoroscopeModel,
-    relationship: SynastryRelationship?,
     aspectCalculator: IAspectCalculator,
     midpointAspectCalculator: IAspectCalculator,
     grain: SynastryGrain = SynastryGrain.BOTH_FULL,
@@ -59,7 +57,6 @@ class PersonHoroscopeFeature(
   override fun synastry(
     modelInner: IPersonHoroscopeModel,
     modelOuter: IPersonHoroscopeModel,
-    relationship: SynastryRelationship?,
     aspectCalculator: IAspectCalculator,
     midpointAspectCalculator: IAspectCalculator,
     grain: SynastryGrain,
@@ -147,7 +144,7 @@ class PersonHoroscopeFeature(
     }
 
     return SynastryRequestDto(
-      modelInner, modelOuter, grain, relationship, synastryAspects, midpointTrees, houseOverlayMap, overcomings, receptions, reverseHouseOverlayMap
+      modelInner, modelOuter, grain, synastryAspects, midpointTrees, houseOverlayMap, overcomings, receptions, reverseHouseOverlayMap
     )
   }
 

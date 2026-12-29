@@ -6,7 +6,6 @@ package destiny.core.astrology
 import destiny.core.IBirthDataNamePlace
 import destiny.core.RequestDto
 import destiny.core.SynastryGrain
-import destiny.core.SynastryRelationship
 import destiny.core.astrology.classical.Overcoming
 import destiny.tools.serializers.DoubleTwoDecimalSerializer
 import destiny.tools.serializers.IBirthDataNamePlaceSerializer
@@ -28,7 +27,6 @@ class SynastryRequestDto(
   @Serializable(with = IBirthDataNamePlaceSerializer::class)
   val outer: IBirthDataNamePlace,
   val grain: SynastryGrain,
-  val relationship: SynastryRelationship?,
   val aspects: List<SynastryAspect>,
   val midpointTrees: List<SynastryMidpointTree>,
   /** outer 的星落在 inner 的第幾宮；inner 沒有分鐘精度時為空 */

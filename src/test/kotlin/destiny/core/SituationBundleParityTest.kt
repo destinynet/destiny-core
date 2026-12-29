@@ -78,7 +78,7 @@ class SituationBundleParityTest {
    *
    * ⭐ 2026-09-02 起它變成**使用者可見**（進料表單的主詞欄位，見
    * `LifeEventBlocks.roleField`），於是落進另一條先例：**表單面的 enum 一律有
-   * `.properties` ＋ parity 測試**（[EventCategory] / `SynastryDomain` 皆是）。
+   * `.properties` ＋ parity 測試**（例：[EventCategory]）。
    * ⇒ 分類變了，守衛跟著變。
    */
   @Test
