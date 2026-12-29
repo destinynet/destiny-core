@@ -3,6 +3,8 @@
  */
 package destiny.core.fengshui
 
+import destiny.core.iching.Symbol
+import destiny.core.iching.SymbolPositions
 import kotlinx.serialization.Serializable
 
 /** 二十四山的三個盤：同一組山名，起點各差半山（7.5°） */
@@ -30,21 +32,30 @@ data class CompassRingsDto(val rings: List<CompassRingDto>) {
     /** 山名圈的範圍：只有一盤時佔 [SINGLE]，多盤時均分 [MOUNTAINS] */
     private val SINGLE = 0.50 to 0.70
     private val MOUNTAINS = 0.50 to 0.85
+    /** 先後天水法：八宮的名目、二十四山上的曜與水口，再外面是地盤 */
+    private const val PALACES_INNER = 0.50
+    private const val MARKS_INNER = 0.62
+    private const val LONG_MEN_PLATE_INNER = 0.72
     private const val DEGREES_INNER = 0.85
     private const val TICKS_INNER = 0.95
 
     /**
      * @param plates 要畫的山盤，由內而外（至少一個）。外面固定接「每 10° 的度數」與「每 1° 的刻度」兩圈
+     * @param from 山盤從哪裡開始（外圈半徑的比例）；null ⇒ 依盤數
      */
-    fun of(plates: List<MountainPlate> = listOf(MountainPlate.EARTH)): CompassRingsDto {
+    fun of(plates: List<MountainPlate> = listOf(MountainPlate.EARTH), from: Double? = null): CompassRingsDto {
       require(plates.isNotEmpty()) { "at least one plate" }
-      val (from, to) = if (plates.size == 1) SINGLE else MOUNTAINS
-      val band = (to - from) / plates.size
+      val (start, to) = when {
+        from != null     -> from to MOUNTAINS.second
+        plates.size == 1 -> SINGLE
+        else             -> MOUNTAINS
+      }
+      val band = (to - start) / plates.size
       val mountains = plates.mapIndexed { i, plate ->
         CompassRingDto(
           id = plate.name.lowercase(),
-          inner = from + band * i,
-          outer = from + band * (i + 1),
+          inner = start + band * i,
+          outer = start + band * (i + 1),
           cells = Mountain.entries.map { m -> CompassCellDto.of(plate.compass.getStartDegree(m), plate.compass.getEndDegree(m), m.name) },
           dividers = true,
           outerLine = true,
@@ -59,6 +70,55 @@ data class CompassRingsDto(val rings: List<CompassRingDto>) {
       val ticks = CompassRingDto(id = "ticks", inner = TICKS_INNER, outer = 1.0, innerLine = false, ticks = CompassTicksDto(step = 1, majorEvery = 5))
       return CompassRingsDto(mountains + degrees + ticks)
     }
+
+    /** 先後天水法不隨坐向變的幾圈：地盤、度數、刻度；裡面接 [longMenInner] */
+    fun longMenOuter(): CompassRingsDto = of(from = LONG_MEN_PLATE_INNER)
+
+    /**
+     * 先後天水法（[LongMenFormation]）裡面的兩圈。
+     * @param sit 坐山所屬的卦 ⇒ 內圈是八宮的名目（一宮兩個名目以「·」相連），外圈標三曜煞（地支）與內局出水口（天干、四維）；
+     *            null（還沒有坐向）⇒ 內圈先天八卦、外圈後天八卦
+     */
+    fun longMenInner(sit: Symbol?): CompassRingsDto {
+      val f = sit?.let { LongMenFormation.of(it) }
+      val palaces = palaceCells { palace ->
+        when {
+          f == null     -> "先天" + SymbolPositions.acquiredToCongenital(palace).name
+          palace == sit -> "坐"
+          else          -> f.rolesAt(palace).joinToString("·") { it.name }
+        }
+      }
+      val marks = if (f == null) palaceCells { "後天" + it.name } else markCells(f)
+      return CompassRingsDto(
+        listOf(
+          CompassRingDto(id = "palaces", inner = PALACES_INNER, outer = MARKS_INNER, cells = palaces, dividers = true),
+          CompassRingDto(id = "marks", inner = MARKS_INNER, outer = LONG_MEN_PLATE_INNER, cells = marks),
+        )
+      )
+    }
+
+    /** 八宮各 45°，照後天方位 */
+    private fun palaceCells(label: (Symbol) -> String): List<CompassCellDto> =
+      Symbol.entries.sortedBy { it.direction8 }.map { s ->
+        CompassCellDto.of((s.direction8.degree - 22.5).mod(360.0), s.direction8.degree + 22.5, label(s))
+      }
+
+    private fun markCells(f: LongMenFormation): List<CompassCellDto> = Mountain.entries.mapNotNull { m ->
+      val branch = (m.mnt as? SealedMnt.MntBranch)?.branch
+      val label = when {
+        m in f.innerOutlets -> "水口"
+        else                -> f.spites.entries.firstOrNull { it.value == branch }?.key?.longMenTitle
+      }
+      label?.let { CompassCellDto.of(MountainPlate.EARTH.compass.getStartDegree(m), MountainPlate.EARTH.compass.getEndDegree(m), it) }
+    }
+
+    /** 先後天水法把先天位的曜稱為反曜 */
+    private val SpiteType.longMenTitle: String
+      get() = when (this) {
+        SpiteType.正 -> "正曜"
+        SpiteType.天 -> "反曜"
+        SpiteType.地 -> "地曜"
+      }
   }
 }
 

@@ -3,6 +3,7 @@
  */
 package destiny.core.fengshui
 
+import destiny.core.iching.Symbol
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -48,6 +49,34 @@ class CompassRingsDtoTest {
     assertEquals(36, degrees.cells.size)
     assertEquals(0.0, degrees.cells.first { it.label == "0" }.center)
     assertEquals(350.0, degrees.cells.first { it.label == "350" }.center)
+  }
+
+  @Test
+  fun `先後天水法：裡面兩圈接著地盤不重疊；坐乾的名目、曜與水口在對的方位`() {
+    val inner = CompassRingsDto.longMenInner(Symbol.乾).rings
+    val all = inner + CompassRingsDto.longMenOuter().rings
+    assertEquals(listOf("palaces", "marks", "earth", "degrees", "ticks"), all.map { it.id })
+    all.zipWithNext().forEach { (a, b) -> assertTrue(a.outer <= b.inner + 1e-9) }
+    fun at(ring: Int, degree: Double) = inner[ring].cells.firstOrNull { it.center == degree }?.label
+    assertEquals("坐", at(0, 315.0))
+    assertEquals("案劫", at(0, 135.0))
+    assertEquals("先天·地刑", at(0, 180.0))
+    assertEquals("後天", at(0, 45.0))
+    assertEquals("正曜", at(1, 180.0))
+    assertEquals("反曜", at(1, 330.0))
+    assertEquals("地曜", at(1, 60.0))
+    assertEquals("水口", at(1, 135.0))
+    // 每一局：三個曜、內局水口都畫得出來，不互相蓋掉
+    Symbol.entries.forEach { s ->
+      assertEquals(3 + LongMenFormation.of(s).innerOutlets.size, CompassRingsDto.longMenInner(s).rings[1].cells.size)
+    }
+  }
+
+  @Test
+  fun `先後天水法：沒有坐向時是先天、後天八卦`() {
+    val (congenital, acquired) = CompassRingsDto.longMenInner(null).rings
+    assertEquals("先天乾", congenital.cells.first { it.center == 180.0 }.label)
+    assertEquals("後天離", acquired.cells.first { it.center == 180.0 }.label)
   }
 
   @Test
