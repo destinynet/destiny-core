@@ -36,20 +36,20 @@ data class CompassRingsDto(val rings: List<CompassRingDto>) {
     private const val PALACES_INNER = 0.50
     private const val MARKS_INNER = 0.62
     private const val LONG_MEN_PLATE_INNER = 0.72
+    /** 輔星水法：地盤、天盤，再外面是星 */
+    private const val FU_XING_STARS_INNER = 0.73
     private const val DEGREES_INNER = 0.85
     private const val TICKS_INNER = 0.95
 
     /**
      * @param plates 要畫的山盤，由內而外（至少一個）。外面固定接「每 10° 的度數」與「每 1° 的刻度」兩圈
-     * @param from 山盤從哪裡開始（外圈半徑的比例）；null ⇒ 依盤數
+     * @param from 山盤從哪裡開始、[until] 到哪裡為止（外圈半徑的比例）；null ⇒ 依盤數
      */
-    fun of(plates: List<MountainPlate> = listOf(MountainPlate.EARTH), from: Double? = null): CompassRingsDto {
+    fun of(plates: List<MountainPlate> = listOf(MountainPlate.EARTH), from: Double? = null, until: Double? = null): CompassRingsDto {
       require(plates.isNotEmpty()) { "at least one plate" }
-      val (start, to) = when {
-        from != null     -> from to MOUNTAINS.second
-        plates.size == 1 -> SINGLE
-        else             -> MOUNTAINS
-      }
+      val range = if (plates.size == 1 && from == null) SINGLE else MOUNTAINS
+      val start = from ?: range.first
+      val to = until ?: range.second
       val band = (to - start) / plates.size
       val mountains = plates.mapIndexed { i, plate ->
         CompassRingDto(
@@ -94,6 +94,26 @@ data class CompassRingsDto(val rings: List<CompassRingDto>) {
           CompassRingDto(id = "palaces", inner = PALACES_INNER, outer = MARKS_INNER, cells = palaces, dividers = true),
           CompassRingDto(id = "marks", inner = MARKS_INNER, outer = LONG_MEN_PLATE_INNER, cells = marks),
         )
+      )
+    }
+
+    /** 輔星水法不隨坐向變的幾圈：地盤（量向）、天盤（量水）、度數、刻度；天盤外面留給 [fuXingStars] */
+    fun fuXingPlates(): CompassRingsDto = of(listOf(MountainPlate.EARTH, MountainPlate.HEAVEN), until = FU_XING_STARS_INNER)
+
+    /**
+     * 輔星水法（[FuXingWater]）的星：對齊天盤，一山一星
+     * @param facing 向首（地盤）的納甲卦（[Mountain.stemAssignedSymbol]）
+     */
+    fun fuXingStars(facing: Symbol): CompassRingsDto {
+      val stars = FuXingWater.starsOf(facing)
+      val compass = MountainPlate.HEAVEN.compass
+      val cells = Mountain.entries.map { m ->
+        val star = stars.getValue(m.stemAssignedSymbol)
+        CompassCellDto.of(compass.getStartDegree(m), compass.getEndDegree(m), star.name)
+          .copy(tone = if (star.auspicious) CompassTone.GOOD else CompassTone.BAD)
+      }
+      return CompassRingsDto(
+        listOf(CompassRingDto(id = "stars", inner = FU_XING_STARS_INNER, outer = DEGREES_INNER, cells = cells, dividers = true))
       )
     }
 
@@ -146,14 +166,19 @@ data class CompassRingDto(
 /**
  * 一格：從 [start] 順時針到 [end]（跨過 0° 時 start 大於 end）
  * @param center 格子正中（字畫在這個角度）
+ * @param tone 吉凶（字的顏色）；null ⇒ 一般的墨色
  */
 @Serializable
-data class CompassCellDto(val start: Double, val end: Double, val label: String, val center: Double) {
+data class CompassCellDto(val start: Double, val end: Double, val label: String, val center: Double, val tone: CompassTone? = null) {
   companion object {
     fun of(start: Double, end: Double, label: String): CompassCellDto =
       CompassCellDto(start, end, label, (start + (end - start).mod(360.0) / 2).mod(360.0))
   }
 }
+
+/** 一格的吉凶；顏色由 renderer 決定 */
+@Serializable
+enum class CompassTone { GOOD, BAD }
 
 /** 每 [step] 度一條刻度；每 [majorEvery] 條一條深的 */
 @Serializable

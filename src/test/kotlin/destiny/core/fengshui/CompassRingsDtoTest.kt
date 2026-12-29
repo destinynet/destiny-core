@@ -80,6 +80,19 @@ class CompassRingsDtoTest {
   }
 
   @Test
+  fun `輔星水法：地盤、天盤、星、度數由內而外不重疊；星對齊天盤並分吉凶`() {
+    val stars = CompassRingsDto.fuXingStars(Symbol.坤).rings.single()
+    val all = (CompassRingsDto.fuXingPlates().rings + stars).sortedBy { it.inner }
+    assertEquals(listOf("earth", "heaven", "stars", "degrees", "ticks"), all.map { it.id })
+    all.zipWithNext().forEach { (a, b) -> assertTrue(a.outer <= b.inner + 1e-9) }
+    // 天盤的卯：正中在 97.5
+    val mao = stars.cells.first { it.center == 97.5 }
+    assertEquals("廉" to CompassTone.BAD, mao.label to mao.tone)
+    val zi = stars.cells.first { it.center == 7.5 }
+    assertEquals("武" to CompassTone.GOOD, zi.label to zi.tone)
+  }
+
+  @Test
   fun `至少要一個盤`() {
     assertFailsWith<IllegalArgumentException> { CompassRingsDto.of(emptyList()) }
   }
