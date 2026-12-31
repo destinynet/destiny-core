@@ -3,6 +3,7 @@
  */
 package destiny.core.fengshui
 
+import destiny.core.chinese.Branch
 import destiny.core.fengshui.sanyuan.NineStar
 import destiny.core.fengshui.sanyuan.NineStarFunctions
 import destiny.core.iching.Symbol
@@ -130,6 +131,18 @@ data class CompassRingsDto(val rings: List<CompassRingDto>) {
       return CompassRingsDto(listOf(CompassRingDto(id = "yearStars", inner = SINGLE.second, outer = DEGREES_INNER, cells = cells, dividers = true)))
     }
 
+    /**
+     * 年支的神煞（[YearSpirit]）：只有底色、沒有字，墊在只有一盤時的地盤山名底下。
+     * 同一山有兩個時（歲破落在三殺正中）兩格都給，照 [YearSpirit] 的順序，後面的蓋在上面
+     */
+    fun yearSpirits(yearBranch: Branch): CompassRingsDto {
+      val compass = MountainPlate.EARTH.compass
+      val cells = YearSpirit.entries.flatMap { spirit ->
+        spirit.mountainsOf(yearBranch).map { CompassCellDto.of(compass.getStartDegree(it), compass.getEndDegree(it), "").copy(spirit = spirit) }
+      }
+      return CompassRingsDto(listOf(CompassRingDto(id = "yearSpirits", inner = SINGLE.first, outer = SINGLE.second, cells = cells, innerLine = false)))
+    }
+
     /** 流年星的吉凶：一白、八白、九紫吉，二黑、五黃凶；其餘看用途，不標 */
     private fun toneOf(star: NineStar): CompassTone? = when (star) {
       NineStar.貪狼, NineStar.左輔, NineStar.右弼 -> CompassTone.GOOD
@@ -186,10 +199,19 @@ data class CompassRingDto(
 /**
  * 一格：從 [start] 順時針到 [end]（跨過 0° 時 start 大於 end）
  * @param center 格子正中（字畫在這個角度）
+ * @param label 空字串 ⇒ 不寫字
  * @param tone 吉凶（字的顏色）；null ⇒ 一般的墨色
+ * @param spirit 這一格要墊底色的神煞；null ⇒ 沒有底色
  */
 @Serializable
-data class CompassCellDto(val start: Double, val end: Double, val label: String, val center: Double, val tone: CompassTone? = null) {
+data class CompassCellDto(
+  val start: Double,
+  val end: Double,
+  val label: String,
+  val center: Double,
+  val tone: CompassTone? = null,
+  val spirit: YearSpirit? = null,
+) {
   companion object {
     fun of(start: Double, end: Double, label: String): CompassCellDto =
       CompassCellDto(start, end, label, (start + (end - start).mod(360.0) / 2).mod(360.0))

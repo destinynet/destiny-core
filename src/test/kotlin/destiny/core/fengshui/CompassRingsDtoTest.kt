@@ -61,6 +61,19 @@ class CompassRingsDtoTest {
   }
 
   @Test
+  fun `年支神煞：底色對齊地盤的山；午年三殺五山相連 75 度，歲破蓋在三殺上面`() {
+    val ring = CompassRingsDto.yearSpirits(destiny.core.chinese.Branch.午).rings.single()
+    val earth = CompassRingsDto.of().rings.first()
+    assertEquals(earth.inner to earth.outer, ring.inner to ring.outer)
+    assertEquals(List(5) { YearSpirit.三殺 } + YearSpirit.太歲 + YearSpirit.歲破, ring.cells.map { it.spirit })
+    val sha = ring.cells.take(5)
+    assertEquals(322.5 to 37.5, sha.first().start to sha.last().end)
+    sha.zipWithNext().forEach { (a, b) -> assertEquals(a.end, b.start) }
+    assertEquals(listOf(180.0, 0.0), ring.cells.drop(5).map { it.center })
+    assertTrue(ring.cells.all { it.label.isEmpty() })
+  }
+
+  @Test
   fun `度數圈：每 10 度一個數字，0 在正上方`() {
     val degrees = CompassRingsDto.of().rings.first { it.id == "degrees" }
     assertEquals(36, degrees.cells.size)
