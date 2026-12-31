@@ -96,9 +96,12 @@ class CompassRingsDtoTest {
     assertEquals("反曜", at(1, 330.0))
     assertEquals("地曜", at(1, 60.0))
     assertEquals("水口", at(1, 135.0))
-    // 每一局：三個曜、內局水口都畫得出來，不互相蓋掉
+    // 坐坎：辰、戌都標正曜
+    val kan = CompassRingsDto.longMenInner(Symbol.坎).rings[1].cells
+    assertEquals(listOf(120.0, 300.0), kan.filter { it.label == "正曜" }.map { it.center })
+    // 每一局：三曜、內局水口都畫得出來，不互相蓋掉
     Symbol.entries.forEach { s ->
-      assertEquals(3 + LongMenFormation.of(s).innerOutlets.size, CompassRingsDto.longMenInner(s).rings[1].cells.size)
+      assertEquals(LongMenFormation.of(s).run { spites.values.sumOf { it.size } + innerOutlets.size }, CompassRingsDto.longMenInner(s).rings[1].cells.size)
     }
   }
 

@@ -3,6 +3,7 @@
  */
 package destiny.core.fengshui
 
+import destiny.core.chinese.Branch
 import destiny.core.iching.Symbol
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,10 +33,21 @@ class LongMenFormationTest {
     table.forEach { (sit, palaces, spites, inner, outer, prosperous) ->
       val f = LongMenFormation.of(Symbol.valueOf(sit))
       assertEquals(palaces, columns.joinToString("") { f.roles.getValue(it).name } + f.pool.name, "坐$sit 宮位")
-      assertEquals(spites, listOf(SpiteType.正, SpiteType.天, SpiteType.地).joinToString("") { f.spites.getValue(it).name }, "坐$sit 三曜")
+      assertEquals(spites, listOf(SpiteType.正, SpiteType.天, SpiteType.地).joinToString("") { f.spites.getValue(it).first().name }, "坐$sit 三曜")
       assertEquals(inner.toSet(), f.innerOutlets.joinToString("") { it.name }.toSet(), "坐$sit 內局")
       assertEquals(outer, f.outerOutlet.name, "坐$sit 外局")
       assertEquals(prosperous, f.prosperousOutlets.joinToString("") { it.name }, "坐$sit 財丁貴")
+    }
+  }
+
+  @Test
+  fun `坎卦兩個官鬼都列：坐坎的正曜、坐坤的反曜、坐兌的地曜是辰、戌，其餘各一個`() {
+    val double = mapOf(Symbol.坎 to SpiteType.正, Symbol.坤 to SpiteType.天, Symbol.兌 to SpiteType.地)
+    Symbol.entries.forEach { sit ->
+      LongMenFormation.of(sit).spites.forEach { (type, branches) ->
+        if (double[sit] == type) assertEquals(listOf(Branch.辰, Branch.戌), branches, "坐$sit $type")
+        else assertEquals(1, branches.size, "坐$sit $type")
+      }
     }
   }
 

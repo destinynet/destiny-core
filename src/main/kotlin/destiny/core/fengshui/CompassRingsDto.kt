@@ -160,7 +160,7 @@ data class CompassRingsDto(val rings: List<CompassRingDto>) {
       val branch = (m.mnt as? SealedMnt.MntBranch)?.branch
       val label = when {
         m in f.innerOutlets -> "水口"
-        else                -> f.spites.entries.firstOrNull { it.value == branch }?.key?.longMenTitle
+        else                -> f.spites.entries.firstOrNull { branch in it.value }?.key?.longMenTitle
       }
       label?.let { CompassCellDto.of(MountainPlate.EARTH.compass.getStartDegree(m), MountainPlate.EARTH.compass.getEndDegree(m), it) }
     }

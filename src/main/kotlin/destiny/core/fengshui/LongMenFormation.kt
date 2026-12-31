@@ -7,6 +7,7 @@ import destiny.core.chinese.Branch
 import destiny.core.iching.Symbol
 import destiny.core.iching.SymbolAcquired
 import destiny.core.iching.SymbolPositions
+import destiny.core.iching.divine.SettingsGingFang
 
 /** 先後天水法裡，八個宮位各自的名目 */
 enum class LongMenRole {
@@ -22,7 +23,7 @@ enum class LongMenRole {
  * - **案劫**：向首（坐的對宮）。**賓位、客位**：向首那一卦的先天位、後天位。
  * - **天劫、地刑**：向首左右兩宮。坐兌、乾、坎、艮，天劫在向首的逆時針側；坐震、巽、離、坤，在順時針側；另一側是地刑。
  * - **輔卦**：扣掉坐、向、先天、後天、賓、客之後剩兩宮，取離天劫較遠的那一宮。
- * - **三曜煞**：納甲官鬼爻，見 [TriSpites]（坎卦有辰、戌兩個官鬼，取辰）。
+ * - **三曜煞**：納甲官鬼爻，見 [TriSpites]（坎卦有辰、戌兩個官鬼，都列；口訣「坎龍」與通行的定局表只取辰）。
  * - **內局出水口**：向首與天劫兩宮裡，不屬地支的山（天干與四維卦）。
  *
  * 天劫的左右與輔卦的取捨，是由通行的定局表歸納出來的規律（八局全部吻合），不是典籍的原文。
@@ -57,8 +58,8 @@ class LongMenFormation private constructor(val sit: Symbol) {
     )
   }
 
-  /** 三曜煞：正曜、反曜（先天位的曜，[SpiteType.天]）、地曜 */
-  val spites: Map<SpiteType, Branch> = SpiteType.entries.associateWith { TriSpites.getSpite(sit, it) }
+  /** 三曜煞：正曜、反曜（先天位的曜，[SpiteType.天]）、地曜。由坎卦來的有兩個，口訣取的那一個（辰）在前 */
+  val spites: Map<SpiteType, List<Branch>> = SpiteType.entries.associateWith { TriSpites.getSpites(sit, it, SettingsGingFang()) }
 
   /** 內局出水口，自北順時針 */
   val innerOutlets: List<Mountain> =
