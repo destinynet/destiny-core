@@ -128,8 +128,8 @@ data class CompassRingsDto(val rings: List<CompassRingDto>) {
     }
 
     /**
-     * 年支的神煞（[YearSpirit]）：只有底色、沒有字，墊在地盤那一圈的山名底下（每一種羅盤都有地盤）。
-     * 同一山有兩個時（歲破落在三殺正中）兩格都給，照 [YearSpirit] 的順序，後面的蓋在上面
+     * 年支的神煞（[YearSpirit]）：只標色、沒有字，標在地盤那一圈的山上（每一種羅盤都有地盤）。
+     * 同一山有兩個時（歲破落在三殺正中）兩格都給，照 [YearSpirit] 的順序
      */
     fun yearSpirits(yearBranch: Branch): CompassRingsDto {
       val compass = MountainPlate.EARTH.compass
@@ -195,7 +195,7 @@ enum class CompassMark { 正曜, 反曜, 地曜, 水口 }
  * @param id 這一圈是什麼（山盤是 [MountainPlate] 的小寫名；另有 `degrees`、`ticks`），renderer 只拿來當樣式的鉤子
  * @param layer 在哪一層
  * @param width 想要的寬度（外圈半徑的比例）；全部放不下時由 renderer 一起縮
- * @param on 不自己佔一圈，墊在這個 [id] 的圈底下（[width] 不用）
+ * @param on 不自己佔一圈，標在這個 [id] 的圈上（[width] 不用）
  * @param cells 一格一格的字，畫在格子正中、字頭朝外
  * @param dividers 每一格的起點畫一條分隔線
  * @param innerLine 內緣畫圓（外緣那一條一律由 renderer 補上）
@@ -219,7 +219,7 @@ data class CompassRingDto(
  * @param label 空字串 ⇒ 不寫字
  * @param tone 吉凶（字的顏色）；null ⇒ 一般的墨色
  * @param mark 這一格是哪一種標記；null ⇒ 一般的字
- * @param spirit 這一格要墊底色的神煞；null ⇒ 沒有底色
+ * @param spirit 這一格要標的神煞；null ⇒ 沒有
  */
 @Serializable
 data class CompassCellDto(

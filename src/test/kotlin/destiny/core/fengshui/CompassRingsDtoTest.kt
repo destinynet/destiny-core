@@ -56,7 +56,7 @@ class CompassRingsDtoTest {
   }
 
   @Test
-  fun `年支神煞：底色對齊地盤的山；午年三殺五山相連 75 度，歲破蓋在三殺上面`() {
+  fun `年支神煞：對齊地盤的山；午年三殺五山相連 75 度，歲破落在正中`() {
     val ring = CompassRingsDto.yearSpirits(destiny.core.chinese.Branch.午).rings.single()
     val earth = CompassRingsDto.of().rings.first()
     assertEquals(earth.id, ring.on)
