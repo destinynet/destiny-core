@@ -13,12 +13,10 @@ import kotlin.test.assertTrue
 class CompassRingsDtoTest {
 
   @Test
-  fun `預設：地盤、度數、刻度三圈，由內而外不重疊`() {
+  fun `預設：地盤、度數、刻度三圈`() {
     val rings = CompassRingsDto.of().rings
     assertEquals(listOf("earth", "degrees", "ticks"), rings.map { it.id })
-    assertEquals(0.50 to 0.70, rings[0].inner to rings[0].outer)
-    rings.zipWithNext().forEach { (a, b) -> assertTrue(a.outer <= b.inner + 1e-9) }
-    assertEquals(1.0, rings.last().outer)
+    assertEquals(listOf(CompassLayer.PLATE, CompassLayer.SCALE, CompassLayer.SCALE), rings.map { it.layer })
   }
 
   @Test
@@ -33,22 +31,19 @@ class CompassRingsDtoTest {
   }
 
   @Test
-  fun `三盤：均分山名的範圍，人盤逆時針半山、天盤順時針半山`() {
+  fun `三盤：一樣寬，人盤逆時針半山、天盤順時針半山`() {
     val rings = CompassRingsDto.of(MountainPlate.entries).rings
     assertEquals(listOf("earth", "human", "heaven", "degrees", "ticks"), rings.map { it.id })
-    assertEquals(0.50, rings[0].inner)
-    assertEquals(0.85, rings[2].outer, 1e-9)
-    assertEquals(rings[0].outer, rings[1].inner, 1e-9)
+    assertEquals(1, rings.take(3).map { it.width }.toSet().size)
     fun zi(i: Int) = rings[i].cells.first { it.label == "子" }.center
     assertEquals(352.5, zi(1))
     assertEquals(7.5, zi(2))
   }
 
   @Test
-  fun `流年紫白：填滿地盤與度數之間的空位；丙午年一白入中，五黃在南、二黑在西北，八格對齊三山`() {
+  fun `流年紫白：丙午年一白入中，五黃在南、二黑在西北，八格對齊三山`() {
     val ring = CompassRingsDto.yearStars(NineStar.貪狼).rings.single()
     val earth = CompassRingsDto.of().rings
-    assertEquals(earth[0].outer to earth[1].inner, ring.inner to ring.outer)
     fun at(degree: Double) = ring.cells.single { it.center == degree }.let { it.label to it.tone }
     assertEquals(
       listOf("六白" to null, "四綠" to null, "八白" to CompassTone.GOOD, "九紫" to CompassTone.GOOD,
@@ -64,7 +59,7 @@ class CompassRingsDtoTest {
   fun `年支神煞：底色對齊地盤的山；午年三殺五山相連 75 度，歲破蓋在三殺上面`() {
     val ring = CompassRingsDto.yearSpirits(destiny.core.chinese.Branch.午).rings.single()
     val earth = CompassRingsDto.of().rings.first()
-    assertEquals(earth.inner to earth.outer, ring.inner to ring.outer)
+    assertEquals(earth.id, ring.on)
     assertEquals(List(5) { YearSpirit.三殺 } + YearSpirit.太歲 + YearSpirit.歲破, ring.cells.map { it.spirit })
     val sha = ring.cells.take(5)
     assertEquals(322.5 to 37.5, sha.first().start to sha.last().end)
@@ -82,11 +77,23 @@ class CompassRingsDtoTest {
   }
 
   @Test
-  fun `先後天水法：裡面兩圈接著地盤不重疊；坐乾的名目、曜與水口在對的方位`() {
+  fun `每一種羅盤都有地盤可以墊神煞；不疊別的圈時都放得進 0_35（中央留半徑的一半、外面是度數與刻度）`() {
+    val variants = Symbol.entries.flatMap { listOf(CompassRingsDto.longMenOuter().rings + CompassRingsDto.longMenInner(it).rings, CompassRingsDto.fuXingPlates().rings + CompassRingsDto.fuXingStars(it).rings) }
+    (variants + listOf(CompassRingsDto.of().rings, CompassRingsDto.of(MountainPlate.entries).rings)).forEach { rings ->
+      assertEquals(1, rings.count { it.id == "earth" })
+      val (scale, others) = rings.partition { it.layer == CompassLayer.SCALE }
+      assertEquals(0.15, scale.sumOf { it.width }, 1e-9)
+      assertTrue(others.sumOf { it.width } <= 0.35 + 1e-9)
+      assertTrue(others.all { it.width > 0 })
+    }
+  }
+
+  @Test
+  fun `先後天水法：坐乾的名目、曜與水口在對的方位`() {
     val inner = CompassRingsDto.longMenInner(Symbol.乾).rings
-    val all = inner + CompassRingsDto.longMenOuter().rings
-    assertEquals(listOf("palaces", "marks", "earth", "degrees", "ticks"), all.map { it.id })
-    all.zipWithNext().forEach { (a, b) -> assertTrue(a.outer <= b.inner + 1e-9) }
+    assertEquals(listOf("palaces", "marks"), inner.map { it.id })
+    assertTrue(inner.all { it.layer == CompassLayer.PALACE })
+    assertTrue(inner[1].cells.all { it.mark?.name == it.label })
     fun at(ring: Int, degree: Double) = inner[ring].cells.firstOrNull { it.center == degree }?.label
     assertEquals("坐", at(0, 315.0))
     assertEquals("案劫", at(0, 135.0))
@@ -113,11 +120,10 @@ class CompassRingsDtoTest {
   }
 
   @Test
-  fun `輔星水法：地盤、天盤、星、度數由內而外不重疊；星對齊天盤並分吉凶`() {
+  fun `輔星水法：星在兩盤外面；星對齊天盤並分吉凶`() {
     val stars = CompassRingsDto.fuXingStars(Symbol.坤).rings.single()
-    val all = (CompassRingsDto.fuXingPlates().rings + stars).sortedBy { it.inner }
+    val all = (CompassRingsDto.fuXingPlates().rings + stars).sortedBy { it.layer }
     assertEquals(listOf("earth", "heaven", "stars", "degrees", "ticks"), all.map { it.id })
-    all.zipWithNext().forEach { (a, b) -> assertTrue(a.outer <= b.inner + 1e-9) }
     // 天盤的卯：正中在 97.5
     val mao = stars.cells.first { it.center == 97.5 }
     assertEquals("廉" to CompassTone.BAD, mao.label to mao.tone)
