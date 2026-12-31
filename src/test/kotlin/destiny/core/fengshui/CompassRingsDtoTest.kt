@@ -3,6 +3,7 @@
  */
 package destiny.core.fengshui
 
+import destiny.core.fengshui.sanyuan.NineStar
 import destiny.core.iching.Symbol
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,6 +42,22 @@ class CompassRingsDtoTest {
     fun zi(i: Int) = rings[i].cells.first { it.label == "子" }.center
     assertEquals(352.5, zi(1))
     assertEquals(7.5, zi(2))
+  }
+
+  @Test
+  fun `流年紫白：填滿地盤與度數之間的空位；丙午年一白入中，五黃在南、二黑在西北，八格對齊三山`() {
+    val ring = CompassRingsDto.yearStars(NineStar.貪狼).rings.single()
+    val earth = CompassRingsDto.of().rings
+    assertEquals(earth[0].outer to earth[1].inner, ring.inner to ring.outer)
+    fun at(degree: Double) = ring.cells.single { it.center == degree }.let { it.label to it.tone }
+    assertEquals(
+      listOf("六白" to null, "四綠" to null, "八白" to CompassTone.GOOD, "九紫" to CompassTone.GOOD,
+        "五黃" to CompassTone.BAD, "七赤" to null, "三碧" to null, "二黑" to CompassTone.BAD),
+      (0 until 360 step 45).map { at(it.toDouble()) },
+    )
+    val south = ring.cells.single { it.center == 180.0 }
+    assertEquals(earth[0].cells.single { it.label == "丙" }.start, south.start)
+    assertEquals(earth[0].cells.single { it.label == "丁" }.end, south.end)
   }
 
   @Test

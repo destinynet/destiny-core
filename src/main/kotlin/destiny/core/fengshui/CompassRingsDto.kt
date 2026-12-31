@@ -3,6 +3,8 @@
  */
 package destiny.core.fengshui
 
+import destiny.core.fengshui.sanyuan.NineStar
+import destiny.core.fengshui.sanyuan.NineStarFunctions
 import destiny.core.iching.Symbol
 import destiny.core.iching.SymbolPositions
 import kotlinx.serialization.Serializable
@@ -117,10 +119,28 @@ data class CompassRingsDto(val rings: List<CompassRingDto>) {
       )
     }
 
+    /**
+     * 流年紫白：八方各一顆星（一方 45°＝地盤的三山），畫在只有一盤時山名圈與度數圈之間的空位；多盤的羅盤沒有這個空位。
+     * 入中的星不在圈上，由 caller 另外寫出來。
+     * @param center 當年入中的星（[NineStarFunctions.getYearCenterStar]）
+     */
+    fun yearStars(center: NineStar): CompassRingsDto {
+      val stars = NineStarFunctions.getYearStarMap(center)
+      val cells = palaceCells({ toneOf(stars.getValue(it)) }) { stars.getValue(it).numberedColor }
+      return CompassRingsDto(listOf(CompassRingDto(id = "yearStars", inner = SINGLE.second, outer = DEGREES_INNER, cells = cells, dividers = true)))
+    }
+
+    /** 流年星的吉凶：一白、八白、九紫吉，二黑、五黃凶；其餘看用途，不標 */
+    private fun toneOf(star: NineStar): CompassTone? = when (star) {
+      NineStar.貪狼, NineStar.左輔, NineStar.右弼 -> CompassTone.GOOD
+      NineStar.巨門, NineStar.廉貞              -> CompassTone.BAD
+      else                                  -> null
+    }
+
     /** 八宮各 45°，照後天方位 */
-    private fun palaceCells(label: (Symbol) -> String): List<CompassCellDto> =
+    private fun palaceCells(tone: (Symbol) -> CompassTone? = { null }, label: (Symbol) -> String): List<CompassCellDto> =
       Symbol.entries.sortedBy { it.direction8 }.map { s ->
-        CompassCellDto.of((s.direction8.degree - 22.5).mod(360.0), s.direction8.degree + 22.5, label(s))
+        CompassCellDto.of((s.direction8.degree - 22.5).mod(360.0), s.direction8.degree + 22.5, label(s)).copy(tone = tone(s))
       }
 
     private fun markCells(f: LongMenFormation): List<CompassCellDto> = Mountain.entries.mapNotNull { m ->

@@ -9,6 +9,7 @@ import destiny.core.chinese.FiveElement.*
 import destiny.core.fengshui.sanyuan.Period.Companion.toPeriod
 import destiny.core.iching.Symbol
 import destiny.core.iching.SymbolAcquired
+import destiny.tools.ChineseStringTools
 
 enum class NineStar(val period: Period, val color: Char, val fiveElement: FiveElement) : ILoop<NineStar> {
   貪狼(1.toPeriod(), '白', 水), // 一白水星 , 坎
@@ -23,6 +24,9 @@ enum class NineStar(val period: Period, val color: Char, val fiveElement: FiveEl
 
   /** 取得對應的八卦 */
   val symbol: Symbol? = SymbolAcquired.getSymbolNullable(period.value)
+
+  /** 紫白的稱呼：一白、二黑…九紫 */
+  val numberedColor: String get() = ChineseStringTools.digitToChinese(period.value) + color
 
   override fun next(n: Int): NineStar {
     return (this.period + n).value.toStar()
