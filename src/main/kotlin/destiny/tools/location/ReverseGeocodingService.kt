@@ -12,10 +12,11 @@ import destiny.tools.defaultLocale
 
 interface ReverseGeocodingService {
 
-  fun reverseGeocoding(lat: Lat, lng: Lng, locale: Locale = defaultLocale): String?
+  /** @param grain 只有真的要看街道的地方才用 [PlaceGrain.STREET]：它每次都查外部服務 */
+  fun reverseGeocoding(lat: Lat, lng: Lng, locale: Locale = defaultLocale, grain: PlaceGrain = PlaceGrain.TOWN): String?
 
-  fun reverseGeocoding(latLng : ILatLng, locale: Locale = defaultLocale) : String? {
-    return reverseGeocoding(latLng.lat, latLng.lng, locale)
+  fun reverseGeocoding(latLng : ILatLng, locale: Locale = defaultLocale, grain: PlaceGrain = PlaceGrain.TOWN) : String? {
+    return reverseGeocoding(latLng.lat, latLng.lng, locale, grain)
   }
 
 }
